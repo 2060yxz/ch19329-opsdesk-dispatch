@@ -7,7 +7,7 @@
 * **环境**：只需 **.NET 8 SDK**；**零第三方 NuGet 包**、**完全离线**可还原可构建可判分
 * **外部依赖**：仅仓内自带的派单源 mock 进程（`127.0.0.1`）
 
-## 干净 clone 实测结果（2025-12-31，匿名 clone 后逐档复跑）
+## 干净 clone 实测结果（2026-12-31，匿名 clone 后逐档复跑）
 
 `git clone https://github.com/2060yxz/ch19329-opsdesk-dispatch.git` 后在本机实跑（Linux / .NET SDK 8.0.428 / Python 3 标准库）：
 
