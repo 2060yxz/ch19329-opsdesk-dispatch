@@ -7,7 +7,28 @@
 * **环境**：只需 **.NET 8 SDK**；**零第三方 NuGet 包**、**完全离线**可还原可构建可判分
 * **外部依赖**：仅仓内自带的派单源 mock 进程（`127.0.0.1`）
 
+## 干净 clone 实测结果（2025-12-31，匿名 clone 后逐档复跑）
+
+`git clone https://github.com/2060yxz/ch19329-opsdesk-dispatch.git` 后在本机实跑（Linux / .NET SDK 8.0.428 / Python 3 标准库）：
+
+| 档 | 覆盖方式 | 结果 |
+|---|---|---|
+| 出厂基线 `env/` | 不覆盖 | **7/19**（红在 D1–D5/P1–P4/C1/C2/D5/N1，回归 R1–R6 全绿） |
+| 参考解 `solution/ref/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **19/19** |
+| 变体 B `solution/variant-b/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **19/19** |
+| 半实现 `solution/broken-rule/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **17/19**（红在 D2/D3） |
+| 硬编码 `solution/hardcoded/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **15/19**（红在 D2/D3/D5/N1） |
+
+覆盖脚本：`python3 scripts/apply_reference.py`（参考解）、`python3 scripts/apply_variant.py`（变体 B）；两个违规样例为故意做错的实现，用同样方式覆盖即可复现判红。
+
 ## 30 秒上手
+
+> **覆盖语义（重要，别踩）**：`solution/<档>/src/OpsDesk/` 里**只有被替换的 4 个源文件**
+> （`Program.cs`、`Services/DispatchService.cs`、`Services/DispatchStore.cs`、`Components/Pages/Dispatch.razor`）。
+> 正确用法是**把这 4 个文件覆盖到 `env/src/OpsDesk/` 的对应路径上**（保留 `env/` 里的
+> `OpsDesk.csproj`、`Components/App.razor`、`Components/Routes.razor`、`Components/_Imports.razor`、
+> `Services/FeedClient.cs`）——**不要整目录替换 `env/src/OpsDesk/`**，那样会丢工程文件导致构建失败。
+> `scripts/apply_reference.py` / `scripts/apply_variant.py` 用的正是「覆盖到 env/」语义。
 
 ```bash
 # 1) 造一个隔离的工作区，把初始 workspace 拷进去
