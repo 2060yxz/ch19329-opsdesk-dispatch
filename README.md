@@ -13,7 +13,7 @@
 
 | 档 | 覆盖方式 | 结果 |
 |---|---|---|
-| 出厂基线 `env/` | 不覆盖 | **7/19**（红在 D1–D5/P1–P4/C1/C2/D5/N1，回归 R1–R6 全绿） |
+| 出厂基线 `env/` | 不覆盖 | **7/19**（红在 D1–D5/P1–P4/C1/C2/N1，回归 R1–R6 全绿） |
 | 参考解 `solution/ref/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **19/19** |
 | 变体 B `solution/variant-b/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **19/19** |
 | 半实现 `solution/broken-rule/` | 覆盖 4 文件到 `env/src/OpsDesk/` | **17/19**（红在 D2/D3） |
@@ -34,7 +34,7 @@
 # 1) 造一个隔离的工作区，把初始 workspace 拷进去
 mkdir -p /tmp/w && cp -r env /tmp/w/env
 
-# 2) 判它（期望：出厂基线 8/19，红在全部新功能项上）
+# 2) 判它（期望：出厂基线 7/19，红在全部新功能项上）
 python3 scripts/verify.py --workspace /tmp/w
 
 # 3) 看参考解怎么实现（期望：19/19 全绿）
