@@ -1,0 +1,67 @@
+@page "/dispatch"
+@namespace OpsDesk.Components.Pages
+@inject DispatchStore Store
+@inject FeedClient Feed
+
+<h1>自动派单</h1>
+
+<form method="post" action="/dispatch">
+    <button type="submit" id="run-dispatch">跑一轮派单</button>
+</form>
+
+@if (_error is not null)
+{
+    <p role="alert">读取失败：@_error</p>
+}
+else
+{
+    <p id="assigned-count">已派出：@_assigned.Count</p>
+    <p id="unassigned-count">没派出去：@_unassigned.Count</p>
+
+    <ul id="assigned">
+        @foreach (var a in _assigned)
+        {
+            <li data-shift-id="@a.shiftId" data-worker-id="@a.workerId">@a.shiftId → @a.workerId</li>
+        }
+    </ul>
+
+    <ul id="unassigned">
+        @foreach (var u in _unassigned)
+        {
+            <li data-shift-id="@u.shiftId" data-reason="@u.reason">@u.shiftId → @u.reason</li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<(string shiftId, string workerId)> _assigned = Array.Empty<(string, string)>();
+    private IReadOnlyList<(string shiftId, string reason)> _unassigned = Array.Empty<(string, string)>();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var shifts = await Feed.ShiftsAsync(CancellationToken.None);
+            var assigned = new List<(string, string)>();
+            var unassigned = new List<(string, string)>();
+            foreach (var shift in shifts)
+            {
+                var status = Store.StatusOf(shift.Id);
+                if (status == "assigned") assigned.Add((shift.Id, Store.AssignedToOf(shift.Id) ?? ""));
+                else if (status == "open" && Store.Unassigned.ContainsKey(shift.Id))
+                {
+                    unassigned.Add((shift.Id, Store.Unassigned[shift.Id]));
+                }
+            }
+            assigned.Sort((a, b) => string.CompareOrdinal(a.Item1, b.Item1));
+            unassigned.Sort((a, b) => string.CompareOrdinal(a.Item1, b.Item1));
+            _assigned = assigned;
+            _unassigned = unassigned;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.GetType().Name;
+        }
+    }
+}

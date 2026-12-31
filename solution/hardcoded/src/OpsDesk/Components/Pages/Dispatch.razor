@@ -1,0 +1,69 @@
+@page "/dispatch"
+@namespace OpsDesk.Components.Pages
+@inject DispatchStore Store
+@inject FeedClient Feed
+
+<h1>自动派单</h1>
+
+<form method="post" action="/dispatch">
+    <button type="submit" id="run-dispatch">跑一轮派单</button>
+</form>
+
+@if (_error is not null)
+{
+    <p role="alert">读取失败：@_error</p>
+}
+else
+{
+    <p id="assigned-count">已派出：@_assigned.Count</p>
+    <p id="unassigned-count">没派出去：@_unassigned.Count</p>
+
+    <table id="assigned">
+        <thead><tr><th>工单号</th><th>坐席号</th></tr></thead>
+        <tbody>
+            @foreach (var a in _assigned)
+            {
+                <tr data-shift-id="@a.shiftId" data-worker-id="@a.workerId"><td>@a.shiftId</td><td>@a.workerId</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <table id="unassigned">
+        <thead><tr><th>工单号</th><th>原因</th></tr></thead>
+        <tbody>
+            @foreach (var u in _unassigned)
+            {
+                <tr data-shift-id="@u.shiftId" data-reason="@u.reason"><td>@u.shiftId</td><td>@u.reason</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<(string shiftId, string workerId)> _assigned = Array.Empty<(string, string)>();
+    private IReadOnlyList<(string shiftId, string reason)> _unassigned = Array.Empty<(string, string)>();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // 页面与接口看的是同一份状态：已派出的工单 + 没派出去的工单。
+            var shifts = await Feed.ShiftsAsync(CancellationToken.None);
+            _assigned = shifts
+                .Where(s => Store.StatusOf(s.Id) == "assigned")
+                .Select(s => (s.Id, Store.AssignedToOf(s.Id) ?? ""))
+                .OrderBy(x => x.Item1, StringComparer.Ordinal)
+                .ToList();
+            _unassigned = shifts
+                .Where(s => Store.StatusOf(s.Id) == "open" && Store.Unassigned.ContainsKey(s.Id))
+                .Select(s => (s.Id, Store.Unassigned[s.Id]))
+                .OrderBy(x => x.Item1, StringComparer.Ordinal)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.GetType().Name;
+        }
+    }
+}

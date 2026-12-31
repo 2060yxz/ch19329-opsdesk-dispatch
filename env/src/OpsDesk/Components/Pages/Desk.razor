@@ -1,0 +1,61 @@
+@page "/"
+@namespace OpsDesk.Components.Pages
+@inject DispatchStore Store
+@inject FeedClient Feed
+
+<h1>OpsDesk 派单台</h1>
+
+@if (_error is not null)
+{
+    <p role="alert">读取失败：@_error</p>
+}
+else
+{
+    <p id="shift-count">工单数：@_shifts.Count</p>
+    <p id="worker-count">坐席数：@_workers.Count</p>
+
+    <table id="shifts">
+        <thead><tr><th>工单号</th><th>技能</th><th>优先级</th><th>状态</th></tr></thead>
+        <tbody>
+            @foreach (var shift in _shifts)
+            {
+                <tr><td>@shift.Id</td><td>@shift.Skill</td><td>@shift.Priority</td><td>@shift.Status</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <table id="workers">
+        <thead><tr><th>坐席号</th><th>姓名</th><th>容量</th><th>已接</th><th>剩余</th></tr></thead>
+        <tbody>
+            @foreach (var worker in _workers)
+            {
+                <tr><td>@worker.Id</td><td>@worker.Name</td><td>@worker.Capacity</td><td>@worker.Used</td><td>@worker.Remaining</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<ShiftView> _shifts = Array.Empty<ShiftView>();
+    private IReadOnlyList<WorkerView> _workers = Array.Empty<WorkerView>();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var shifts = await Feed.ShiftsAsync(CancellationToken.None);
+            var workers = await Feed.WorkersAsync(CancellationToken.None);
+            _shifts = shifts.Select(s => new ShiftView(s.Id, s.Skill, s.Priority, Store.StatusOf(s.Id))).ToList();
+            _workers = workers.Select(w => new WorkerView(w.Id, w.Name, w.Capacity, Store.UsedOf(w.Id), w.Capacity - Store.UsedOf(w.Id))).ToList();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.GetType().Name;
+        }
+    }
+
+    public sealed record ShiftView(string Id, string Skill, int Priority, string Status);
+
+    public sealed record WorkerView(string Id, string Name, int Capacity, int Used, int Remaining);
+}
